@@ -367,7 +367,7 @@ async function actualizarDashboard(comentarios) {
 | Código | Significado | Solución |
 |--------|-------------|----------|
 | `400` | Texto inválido (vacío o muy largo) | Asegúrate de enviar entre 1 y 5000 caracteres |
-| `401` | Token inválido o expirado | Obtén un nuevo token desde el dashboard |
+| `401` | API Key inválida | Verifica tu API Key en el dashboard |
 | `402` | Sin créditos disponibles | Recarga tu saldo en apisdom.com |
 | `429` | Límite de peticiones excedido | Espera antes de reintentar (ver headers de rate limit) |
 | `500` | Error interno del servidor | Reintenta en unos segundos. Si persiste, contacta soporte |

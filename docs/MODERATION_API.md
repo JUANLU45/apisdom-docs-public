@@ -16,7 +16,7 @@ Identifica automáticamente contenido ofensivo, insultos, amenazas, discurso de 
 | **Tipo de Crédito** | `text` |
 | **Coste por llamada** | 1 crédito |
 | **Modelo IA** | Toxic-BERT (fine-tuned en Jigsaw dataset) |
-| **Categorías detectadas** | Múltiples (según modelo toxic-bert) |
+| **Categorías detectadas** | 6 categorías estándar: `toxic`, `severe_toxic`, `obscene`, `threat`, `insult`, `identity_hate` |
 
 ### ⏱️ Rate Limits
 
@@ -91,7 +91,7 @@ POST https://apisdom.com/api/v1/moderacion
 }
 ```
 
-> **Nota:** El campo `categories` contiene SOLO las etiquetas que el modelo detecta con confianza significativa. Las claves exactas dependen del modelo `unitary/toxic-bert` y pueden variar.
+> **Nota:** El campo `categories` contiene **solo las categorías detectadas** con confianza significativa. En este ejemplo solo aparecen `toxic` e `insult`, pero el modelo puede devolver cualquiera de las 6 categorías estándar de toxic-bert (ver sección "Categorías Estándar" abajo). Tu código debe iterar sobre las claves presentes sin asumir que todas estarán.
 
 ### Campos de la Respuesta
 
@@ -100,24 +100,49 @@ POST https://apisdom.com/api/v1/moderacion
 | `text` | string | El texto que fue analizado |
 | `is_toxic` | boolean | `true` si toxicity_score > 0.7, `false` en caso contrario |
 | `toxicity_score` | float | Puntuación máxima de toxicidad detectada (0.0 a 1.0) |
-| `categories` | object | Desglose por categorías detectadas por el modelo (ver nota abajo) |
+| `categories` | object | Desglose por categorías detectadas. Solo incluye las 6 categorías estándar de toxic-bert que fueron detectadas con confianza significativa (ver tabla completa abajo) |
 | `warning` | string \| null | Aviso si el texto fue truncado (más de 512 tokens) |
 | `info_message` | string \| null | Mensaje informativo para usuarios del plan gratuito |
 
 ### Sobre las Categorías de Toxicidad
 
-> **Nota técnica:** Las categorías devueltas dependen del modelo `unitary/toxic-bert`. El modelo retorna las etiquetas detectadas con su puntuación de confianza. Las categorías más comunes incluyen:
+> **Nota técnica:** El modelo `unitary/toxic-bert` devuelve **siempre las mismas 6 categorías estándar** basadas en el dataset Jigsaw Toxic Comment Classification Challenge. Cada categoría viene con su puntuación de confianza (0.0 a 1.0).
+
+#### Categorías Estándar de Toxic-BERT
 
 | Categoría | Descripción |
 |-----------|-------------|
-| `toxic` | Contenido tóxico general |
+| `toxic` | Contenido tóxico general (categoría principal) |
 | `severe_toxic` | Toxicidad severa/extrema |
 | `obscene` | Lenguaje obsceno o vulgar |
 | `threat` | Amenazas o intimidación |
 | `insult` | Insultos directos |
-| `identity_hate` | Discurso de odio por identidad |
+| `identity_hate` | Discurso de odio basado en identidad (raza, religión, orientación, etc.) |
 
-**Importante:** La estructura exacta del campo `categories` puede variar según la versión del modelo. Siempre itera sobre las claves devueltas en lugar de asumir nombres específicos.
+**Importante:** En la respuesta JSON, el campo `categories` **solo incluye las categorías detectadas** con confianza significativa (no todas las 6). Si el texto no contiene amenazas, la clave `threat` no aparecerá en el objeto. Por eso tu código debe **iterar sobre las claves devueltas** en lugar de asumir que todas las categorías estarán presentes.
+
+#### Ejemplo de Respuesta con Múltiples Categorías
+
+Un texto muy tóxico puede activar varias categorías simultáneamente:
+
+```json
+{
+  "text": "Te voy a matar, pedazo de basura inútil.",
+  "is_toxic": true,
+  "toxicity_score": 0.987,
+  "categories": {
+    "toxic": 0.987,
+    "severe_toxic": 0.945,
+    "threat": 0.923,
+    "insult": 0.891,
+    "obscene": 0.678
+  },
+  "warning": null,
+  "info_message": null
+}
+```
+
+En este caso, el modelo detectó 5 de las 6 categorías posibles. La categoría `identity_hate` no aparece porque el texto no contiene discurso de odio basado en identidad.
 
 ---
 
@@ -177,7 +202,7 @@ def debe_bloquear(resultado: dict, umbral: float = 0.7) -> bool:
     categorias = resultado['categories']
     if categorias.get('threat', 0) >= 0.5:
         return True
-    if categorias.get('identity_attack', 0) >= 0.5:
+    if categorias.get('identity_hate', 0) >= 0.5:
         return True
     
     return False
@@ -300,7 +325,7 @@ $api_url = 'https://apisdom.com/api/v1/moderacion';
 $api_key = 'tu_api_key_aqui';
 
 function moderarContenido($texto) {
-    global $api_url, $token;
+    global $api_url, $api_key;
     
     $ch = curl_init($api_url);
     curl_setopt_array($ch, [
@@ -515,8 +540,8 @@ print(f"Acción: {resultado['accion']}")
 
 ```javascript
 class ChatModerado {
-  constructor(token) {
-    this.token = token;
+  constructor(apiKey) {
+    this.apiKey = apiKey;
     this.historialUsuario = new Map(); // Para tracking de usuarios
   }
 
@@ -635,7 +660,7 @@ print(f"📊 Toxicidad en la comunidad: {reporte['resumen']['porcentaje_toxicida
 | Código | Significado | Solución |
 |--------|-------------|----------|
 | `400` | Texto inválido (vacío o muy largo) | Asegúrate de enviar entre 1 y 5000 caracteres |
-| `401` | Token inválido o expirado | Obtén un nuevo token desde el dashboard |
+| `401` | API Key inválida | Verifica tu API Key en el dashboard |
 | `402` | Sin créditos disponibles | Recarga tu saldo en apisdom.com |
 | `429` | Límite de peticiones excedido | Espera antes de reintentar |
 | `500` | Error interno del servidor | Reintenta en unos segundos |

@@ -69,8 +69,8 @@ Las API Keys son permanentes y están vinculadas a tu cuenta de usuario. **NO co
 Cuando la API Key es inválida o está revocada, recibirás un error **401 Unauthorized**. Tu aplicación cliente debe:
 
 1. Detectar el código de estado 401
-2. Solicitar un nuevo token mediante autenticación
-3. Reintentar la petición original con el nuevo token
+2. Verificar tu API Key en el dashboard
+3. Reintentar la petición con la API Key correcta
 
 ```python
 # Ejemplo de uso básico con API Key en Python
@@ -100,7 +100,7 @@ def call_api(url, data, api_key):
 |--------|-------------|--------|
 | `200` | ✅ Éxito | Procesar respuesta |
 | `400` | ❌ Request inválido | Revisar parámetros enviados |
-| `401` | 🔒 No autorizado | Verificar/renovar token |
+| `401` | 🔒 No autorizado | Verificar API Key |
 | `402` | 💳 Sin créditos | Recargar saldo |
 | `429` | ⏱️ Rate limit | Esperar y reintentar |
 | `500` | 🔥 Error servidor | Reintentar en 30s |
@@ -123,44 +123,9 @@ Cada documentación de API incluye ejemplos completos en:
 
 ---
 
-## 🏗️ Arquitectura - Cómo Funciona
+## 💳 Sobre los Créditos
 
-```
-┌──────────┐         ┌──────────────┐         ┌─────────────┐
-│ Tu App   │────────▶│  API Gateway │────────▶│ Servicio IA │
-│ (Cliente)│   JWT   │  (api-core)  │         │ (ML Model)  │
-└──────────┘         └──────────────┘         └─────────────┘
-                            │                        │
-                            ▼                        ▼
-                     ┌──────────────┐         ┌─────────────┐
-                     │ 1. Valida JWT│         │ 3. Procesa  │
-                     │ 2. Verifica  │         │    con IA   │
-                     │    créditos  │         │ 4. Responde │
-                     └──────────────┘         └─────────────┘
-```
-
-### ¿Dónde ocurre cada cosa?
-
-| Paso | Ubicación | Qué pasa si falla |
-|------|-----------|-------------------|
-| **1. Validar JWT** | Cada servicio | Error `401 Unauthorized` |
-| **2. Verificar créditos** | API Gateway | Error `402 Payment Required` |
-| **3. Rate limiting** | Cada servicio | Error `429 Too Many Requests` |
-| **4. Procesar con IA** | Servicio específico | Error `500` (raro) |
-
-> **Transparencia**: Los créditos se descuentan DESPUÉS de ejecutar el modelo IA exitosamente. Si el modelo falla, el crédito NO se consume.
-
-### 🔬 Sección de Transparencia Técnica
-
-Cada documentación de API incluye una sección **"Transparencia Técnica"** donde documentamos:
-
-- ✅ **Modelo exacto** utilizado (nombre de HuggingFace)
-- ✅ **Parámetros reales** del código fuente
-- ✅ **Umbrales y thresholds** (ej: `is_toxic` = score > 0.7)
-- ✅ **Diferencias entre planes** (epochs, rate limits)
-- ✅ **Flujo real de créditos** (cuándo se verifican y consumen)
-
-Creemos que los desarrolladores merecen saber exactamente cómo funcionan las APIs que usan. Sin cajas negras.
+> **Transparencia**: Los créditos se descuentan DESPUÉS de ejecutar el modelo IA exitosamente. Si hay un error en el procesamiento, el crédito NO se consume.
 
 ---
 
@@ -191,7 +156,7 @@ class ApisdClient:
             "X-API-Key": api_key,
             "Content-Type": "application/json"
         })
-        # URLs públicas del proxy
+        # URLs de las APIs
         self.urls = {
             "sentiment": "https://apisdom.com/api/v1/sentiment",
             "moderation": "https://apisdom.com/api/v1/moderacion",
@@ -212,7 +177,7 @@ class ApisdClient:
         - 429: Espera según Retry-After o backoff
         - 500/502/503: Retry con backoff
         - 402: NO reintenta (sin créditos)
-        - 401: NO reintenta (token inválido)
+        - 401: NO reintenta (API Key inválida)
         """
         for attempt in range(max_retries):
             try:
@@ -228,10 +193,10 @@ class ApisdClient:
                         "Sin créditos. Recarga en: https://apisdom.com/dashboard"
                     )
                 
-                # Token inválido - NO reintentar
+                # API Key inválida - NO reintentar
                 if response.status_code == 401:
-                    raise TokenInvalidoError(
-                        "Token inválido o expirado. Renueva en el Dashboard."
+                    raise ApiKeyInvalidaError(
+                        "API Key inválida. Verifica tu API Key en el Dashboard."
                     )
                 
                 # Rate limit - Esperar y reintentar
@@ -291,8 +256,8 @@ class CreditosInsuficientesError(Exception):
     pass
 
 
-class TokenInvalidoError(Exception):
-    """Token expirado o inválido - redirigir a login"""
+class ApiKeyInvalidaError(Exception):
+    """API Key inválida - verificar en dashboard"""
     pass
 
 
@@ -308,9 +273,9 @@ if __name__ == "__main__":
         print("⚠️ Recarga créditos en el Dashboard")
         # Mostrar modal/banner en tu UI
         
-    except TokenInvalidoError:
-        print("🔒 Sesión expirada, redirigiendo a login...")
-        # Redirigir a página de login
+    except ApiKeyInvalidaError:
+        print("🔒 API Key inválida, verifica en dashboard...")
+        # Redirigir a dashboard
 ```
 </details>
 
@@ -323,12 +288,12 @@ if __name__ == "__main__":
  * Maneja retry, backoff, rate limit y errores de créditos.
  */
 class ApisdClient {
-  private token: string;
+  private apiKey: string;
   private urls: Record<string, string>;
 
-  constructor(token: string) {
-    this.token = token;
-    // URLs reales de los microservicios
+  constructor(apiKey: string) {
+    this.apiKey = apiKey;
+    // URLs de las APIs
     this.urls = {
       sentiment: 'https://apisdom.com/api/v1/sentiment',
       moderation: 'https://apisdom.com/api/v1/moderacion',
@@ -367,9 +332,9 @@ class ApisdClient {
           );
         }
 
-        // Token inválido - NO reintentar
+        // API Key inválida - NO reintentar
         if (response.status === 401) {
-          throw new TokenInvalidoError('Token inválido o expirado');
+          throw new ApiKeyInvalidaError('API Key inválida');
         }
 
         // Rate limit - Esperar y reintentar
@@ -392,7 +357,7 @@ class ApisdClient {
 
       } catch (error) {
         if (error instanceof CreditosInsuficientesError) throw error;
-        if (error instanceof TokenInvalidoError) throw error;
+        if (error instanceof ApiKeyInvalidaError) throw error;
         
         if (attempt < maxRetries - 1) {
           const waitTime = Math.pow(2, attempt) * 2000;
@@ -434,10 +399,10 @@ class CreditosInsuficientesError extends Error {
   }
 }
 
-class TokenInvalidoError extends Error {
+class ApiKeyInvalidaError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'TokenInvalidoError';
+    this.name = 'ApiKeyInvalidaError';
   }
 }
 
@@ -466,9 +431,9 @@ try {
   if (error instanceof CreditosInsuficientesError) {
     // Mostrar modal de recarga
     showRechargeModal();
-  } else if (error instanceof TokenInvalidoError) {
-    // Redirigir a login
-    window.location.href = '/login';
+  } else if (error instanceof ApiKeyInvalidaError) {
+    // Redirigir a dashboard
+    window.location.href = '/dashboard';
   }
 }
 ```
@@ -539,7 +504,7 @@ La API devuelve headers que te permiten controlar tu consumo programáticamente:
 |--------|-------------|--------|
 | `200` | Éxito | Todo correcto |
 | `400` | Petición inválida | Revisa el formato del JSON |
-| `401` | No autenticado | Verifica tu token JWT |
+| `401` | No autenticado | Verifica tu API Key |
 | `402` | Sin créditos | Recarga tu saldo |
 | `422` | Datos inválidos | Revisa los campos requeridos |
 | `429` | Rate limit | Espera y reintenta |
@@ -684,7 +649,7 @@ curl -X POST "https://apisdom.com/api/v1/predictions" \
 - Hacer llamadas en bucles sin rate limiting
 - Ignorar `quality_warning` en Prediction API
 - Enviar textos mayores a 5,000 caracteres
-- Almacenar tokens JWT en código público (GitHub, etc.)
+- Publicar tu API Key en código público (GitHub, etc.)
 
 ---
 

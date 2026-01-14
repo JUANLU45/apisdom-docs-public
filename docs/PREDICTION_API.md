@@ -369,7 +369,7 @@ $api_url = 'https://apisdom.com/api/v1/predictions';
 $api_key = 'tu_api_key_aqui';
 
 function predecir($fechas, $valores, $periodos) {
-    global $api_url, $token;
+    global $api_url, $api_key;
     
     // Validaciones
     if (count($fechas) !== count($valores)) {
@@ -563,8 +563,8 @@ foreach (var pred in resultado.Predictions)
 class PredictorVentas:
     """Sistema completo de predicción de ventas."""
     
-    def __init__(self, token):
-        self.token = token
+    def __init__(self, api_key):
+        self.api_key = api_key
     
     def predecir_y_analizar(self, datos_historicos, dias_futuro=30):
         """
@@ -852,7 +852,7 @@ Actualmente NO implementamos intervalos de confianza. Los campos existen para **
 | Código | Significado | Solución |
 |--------|-------------|----------|
 | `400` | Datos inválidos | Verifica: mínimo 10 puntos, fechas=valores longitud, periodos 1-365 |
-| `401` | Token inválido o expirado | Obtén un nuevo token desde el dashboard |
+| `401` | API Key inválida | Verifica tu API Key en el dashboard |
 | `402` | Sin créditos disponibles | Recarga tu saldo en apisdom.com |
 | `422` | Error de validación | Revisa formato de fechas (YYYY-MM-DD) y tipos de datos |
 | `429` | Límite de peticiones excedido | Espera antes de reintentar |
