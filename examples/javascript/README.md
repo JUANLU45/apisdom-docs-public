@@ -60,6 +60,7 @@ declare class ApisdClient {
   analizarSentimiento(texto: string): Promise<SentimentResponse>;
   moderarContenido(texto: string): Promise<ModerationResponse>;
   predecirSerie(dates: string[], values: number[], periods?: number): Promise<PredictionResponse>;
+  obtenerRecomendaciones(query: string, contents: string[], topK?: number): Promise<RecommendationsResponse>;
 }
 
 interface SentimentResponse {
@@ -81,6 +82,11 @@ interface PredictionResponse {
   mape: number;
   quality_warning: string | null;
 }
+
+interface RecommendationsResponse {
+  results: Array<{ item: string; score: number; rank: number }>;
+  warning: string | null;
+}
 ```
 
 ## Documentación
@@ -88,3 +94,4 @@ interface PredictionResponse {
 - [Sentiment API](../../docs/SENTIMENT_API.md)
 - [Moderation API](../../docs/MODERATION_API.md)
 - [Prediction API](../../docs/PREDICTION_API.md)
+- [Recommendations API](../../docs/RECOMMENDATIONS_API.md)

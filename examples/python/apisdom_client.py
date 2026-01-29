@@ -119,11 +119,12 @@ class ApisdClient:
             CreditosInsuficientesError: Sin créditos disponibles
             TokenInvalidoError: API Key inválida o revocada
         """
-        return self._request_with_retry(
+        result = self._request_with_retry(
             "POST", 
             "/api/v1/sentiment",
             {"text": texto}
         )
+        return result['response']  # Devuelve solo los datos útiles
     
     def moderar_contenido(self, texto: str) -> dict:
         """
@@ -143,11 +144,12 @@ class ApisdClient:
             CreditosInsuficientesError: Sin créditos disponibles
             TokenInvalidoError: API Key inválida o revocada
         """
-        return self._request_with_retry(
+        result = self._request_with_retry(
             "POST",
             "/api/v1/moderacion", 
             {"text": texto}
         )
+        return result['response']  # Devuelve solo los datos útiles
     
     def predecir_serie(
         self, 
@@ -181,11 +183,50 @@ class ApisdClient:
         if not 1 <= periods <= 365:
             raise ValueError("periods debe estar entre 1 y 365")
             
-        return self._request_with_retry(
+        result = self._request_with_retry(
             "POST",
             "/api/v1/predictions",
             {"dates": dates, "values": values, "periods": periods}
         )
+        return result['response']  # Devuelve solo los datos útiles
+
+    def obtener_recomendaciones(
+        self,
+        query: str,
+        contents: list[str],
+        top_k: int = 5
+    ) -> dict:
+        """
+        Genera recomendaciones basadas en similitud semántica.
+        
+        Args:
+            query: Texto de búsqueda (3-500 caracteres)
+            contents: Lista de contenidos a comparar (1-100 items, máx 1000 chars/item)
+            top_k: Número de resultados a devolver (1-20, default 5)
+        
+        Returns:
+            dict con:
+            - results: Lista de {item, score, rank} ordenada por score
+            - warning: Aviso si query fue truncado
+        
+        Raises:
+            CreditosInsuficientesError: Sin créditos disponibles
+            TokenInvalidoError: API Key inválida o revocada
+            ValueError: Si datos no cumplen requisitos
+        """
+        if not 3 <= len(query) <= 500:
+            raise ValueError("query debe tener entre 3 y 500 caracteres")
+        if not 1 <= len(contents) <= 100:
+            raise ValueError("contents debe tener entre 1 y 100 items")
+        if not 1 <= top_k <= 20:
+            raise ValueError("top_k debe estar entre 1 y 20")
+        
+        result = self._request_with_retry(
+            "POST",
+            "/api/v1/recommendations",
+            {"query": query, "contents": contents, "top_k": top_k}
+        )
+        return result['response']  # Devuelve solo los datos útiles
 
 
 class CreditosInsuficientesError(Exception):

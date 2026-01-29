@@ -49,3 +49,4 @@ except CreditosInsuficientesError:
 - [Sentiment API](../../docs/SENTIMENT_API.md)
 - [Moderation API](../../docs/MODERATION_API.md)
 - [Prediction API](../../docs/PREDICTION_API.md)
+- [Recommendations API](../../docs/RECOMMENDATIONS_API.md)

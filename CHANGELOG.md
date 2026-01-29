@@ -7,10 +7,11 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [1.0.0] - 2026-01-13
 
 ### Añadido
-- 📚 Documentación inicial de las 3 APIs
+- 📚 Documentación inicial de las 4 APIs
   - Sentiment API - Análisis de sentimiento
   - Moderation API - Detección de contenido tóxico
   - Prediction API - Predicciones de series temporales
+  - Recommendations API - Búsqueda semántica y recomendaciones
 - 💻 Ejemplos de código en 5 lenguajes
   - Python
   - JavaScript/Node.js

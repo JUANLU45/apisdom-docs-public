@@ -101,11 +101,12 @@ class ApisdClient {
    * @returns {Promise<SentimentResponse>}
    */
   async analizarSentimiento(texto) {
-    return this._requestWithRetry(
+    const result = await this._requestWithRetry(
       'POST',
       '/api/v1/sentiment',
       { text: texto }
     );
+    return result.response; // Devuelve solo los datos útiles
   }
 
   /**
@@ -114,11 +115,12 @@ class ApisdClient {
    * @returns {Promise<ModerationResponse>}
    */
   async moderarContenido(texto) {
-    return this._requestWithRetry(
+    const result = await this._requestWithRetry(
       'POST',
       '/api/v1/moderacion',
       { text: texto }
     );
+    return result.response; // Devuelve solo los datos útiles
   }
 
   /**
@@ -139,11 +141,38 @@ class ApisdClient {
       throw new Error('periods debe estar entre 1 y 365');
     }
 
-    return this._requestWithRetry(
+    const result = await this._requestWithRetry(
       'POST',
       '/api/v1/predictions',
       { dates, values, periods }
     );
+    return result.response; // Devuelve solo los datos útiles
+  }
+
+  /**
+   * Genera recomendaciones basadas en similitud semántica
+   * @param {string} query - Texto de búsqueda (3-500 caracteres)
+   * @param {string[]} contents - Lista de contenidos a comparar (1-100 items, máx 1000 chars/item)
+   * @param {number} topK - Número de resultados (1-20)
+   * @returns {Promise<RecommendationsResponse>}
+   */
+  async obtenerRecomendaciones(query, contents, topK = 5) {
+    if (query.length < 3 || query.length > 500) {
+      throw new Error('query debe tener entre 3 y 500 caracteres');
+    }
+    if (contents.length < 1 || contents.length > 100) {
+      throw new Error('contents debe tener entre 1 y 100 items');
+    }
+    if (topK < 1 || topK > 20) {
+      throw new Error('topK debe estar entre 1 y 20');
+    }
+
+    const result = await this._requestWithRetry(
+      'POST',
+      '/api/v1/recommendations',
+      { query, contents, top_k: topK }
+    );
+    return result.response; // Devuelve solo los datos útiles
   }
 }
 
@@ -189,6 +218,12 @@ class TokenInvalidoError extends Error {
  * @property {Array<{date: string, value: number}>} predictions - Predicciones
  * @property {number} mape - Error porcentual medio
  * @property {string|null} quality_warning - Aviso si MAPE > 40%
+ */
+
+/**
+ * @typedef {Object} RecommendationsResponse
+ * @property {Array<{item: string, score: number, rank: number}>} results - Recomendaciones ordenadas por score
+ * @property {string|null} warning - Aviso si query truncado
  */
 
 // === EJEMPLOS DE USO ===

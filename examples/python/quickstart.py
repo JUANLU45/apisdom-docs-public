@@ -22,7 +22,8 @@ def ejemplo_sentimiento():
     )
     
     if response.status_code == 200:
-        data = response.json()
+        result = response.json()
+        data = result['response']  # IMPORTANTE: Acceder al objeto anidado
         print(f"Texto: {data['text'][:50]}...")
         print(f"Sentimiento: {data['sentiment']}")
         print(f"Confianza: {data['score']:.0%}")
@@ -42,7 +43,8 @@ def ejemplo_moderacion():
     )
     
     if response.status_code == 200:
-        data = response.json()
+        result = response.json()
+        data = result['response']  # IMPORTANTE: Acceder al objeto anidado
         print(f"Texto: {data['text'][:50]}...")
         print(f"¿Tóxico?: {'Sí ❌' if data['is_toxic'] else 'No ✅'}")
         print(f"Score: {data['toxicity_score']:.0%}")
@@ -69,11 +71,49 @@ def ejemplo_prediccion():
     )
     
     if response.status_code == 200:
-        data = response.json()
-        print(f"Error estimado (MAPE): {data['mape']:.1%}")
+        result = response.json()
+        data = result['response']  # IMPORTANTE: Acceder al objeto anidado
+        mape_text = f"{data['mape']:.1%}" if data['mape'] is not None else "No calculado"
+        print(f"Error estimado (MAPE): {mape_text}")
         print("Predicciones:")
         for p in data['predictions']:
             print(f"  {p['date']}: {p['value']:.2f}")
+    else:
+        print(f"Error: {response.status_code}")
+
+
+def ejemplo_recomendaciones():
+    """Búsqueda semántica y recomendaciones"""
+    print("\n🧲 RECOMMENDATIONS API")
+    print("-" * 40)
+    
+    # Datos de ejemplo: búsqueda de productos
+    datos = {
+        "query": "laptop para programación",
+        "contents": [
+            "Laptop Dell XPS 15 Intel i7 32GB RAM",
+            "Mouse inalámbrico Logitech",
+            "Teclado mecánico para gaming",
+            "MacBook Pro M2 16GB para desarrollo",
+            "Monitor 4K 27 pulgadas",
+            "Auriculares Bluetooth cancelación de ruido"
+        ],
+        "top_k": 3
+    }
+    
+    response = requests.post(
+        f"{BASE_URL}/api/v1/recommendations",
+        headers={"X-API-Key": API_KEY},
+        json=datos
+    )
+    
+    if response.status_code == 200:
+        result = response.json()
+        data = result['response']  # IMPORTANTE: Acceder al objeto anidado
+        print("Resultados más relevantes:")
+        for rec in data['results']:
+            print(f"  {rec['rank']}. {rec['item']}")
+            print(f"     Similitud: {rec['score']:.1%}")
     else:
         print(f"Error: {response.status_code}")
 
@@ -88,6 +128,7 @@ if __name__ == "__main__":
     ejemplo_sentimiento()
     ejemplo_moderacion()
     ejemplo_prediccion()
+    ejemplo_recomendaciones()
     
     print("\n" + "=" * 50)
     print("✅ Ejemplos completados")
