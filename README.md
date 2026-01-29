@@ -20,7 +20,7 @@ Apisdom ofrece APIs de inteligencia artificial listas para producción. Intégra
 
 ---
 
-## 🚀 Nuestras APIs
+## Nuestras APIs
 
 | API | Descripción | Modelo IA | Documentación |
 |-----|-------------|-----------|---------------|
